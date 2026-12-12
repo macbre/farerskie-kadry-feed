@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Optional, Iterable
 from urllib.parse import urlparse, parse_qs
 
-from graph_api import iterate_api_responses, created_time_field_to_datetime, ResponseEntity
+from graph_api import iterate_api_responses, make_request, created_time_field_to_datetime, ResponseEntity
 
 
 @dataclass
@@ -39,6 +39,17 @@ def get_facebook_feed(feed_name: str, token: str, items_limit = None, year: int 
     logger = logging.getLogger('get_facebook_feed')
     logger.info(f'Getting the "{feed_name}" FB feed (year={year or "all"}) ...')
 
+    # Page endpoints require a Page access token. A user / system user token gets rejected with
+    # "This endpoint requires the 'pages_read_engagement' permission", so exchange it first
+    # (when given a Page token already, this simply returns the same kind of token).
+    # https://developers.facebook.com/docs/pages-api/getting-started#page-access-tokens
+    token = make_request(f'/v25.0/{feed_name}', req_params={
+        'fields': 'access_token',
+        'access_token': token,
+    })['access_token']
+
+    # Use /posts (the Page's own posts) - /feed (which also includes posts by visitors)
+    # is refused even with a Page token unless the app has the "Page Public Content Access" feature.
     # https://developers.facebook.com/docs/graph-api/reference/v25.0/page/feed
     # Maximum Posts:
     #  * The API will return approximately 600 ranked, published posts per year.
@@ -56,7 +67,7 @@ def get_facebook_feed(feed_name: str, token: str, items_limit = None, year: int 
         params['until'] = int(datetime(year + 1, 1, 1).timestamp())
 
     feed = iterate_api_responses(
-        endpoint=f"/v25.0/{feed_name}/feed",
+        endpoint=f"/v25.0/{feed_name}/posts",
         req_params=params,
         items_limit=items_limit,
     )
