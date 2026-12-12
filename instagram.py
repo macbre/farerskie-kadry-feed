@@ -11,7 +11,7 @@ from os import getenv
 
 from dotenv import load_dotenv
 
-from graph_api import iterate_api_responses, make_request, created_time_field_to_datetime, ResponseEntity
+from graph_api import iterate_api_responses, make_request, get_page_access_token, created_time_field_to_datetime, ResponseEntity
 from rss import RssFeedWriter
 from utils import response_entity_to_rss_item
 
@@ -37,7 +37,7 @@ class InstagramMedia(ResponseEntity):
 
 
 # # https://developers.facebook.com/docs/instagram-api/getting-started#before-you-start
-def ig_account_id_for_fb_page(fb_page: str, access_token: str) -> Optional[str]:
+def ig_account_id_for_fb_page(fb_page: str, access_token: str) -> str:
     # https://developers.facebook.com/docs/instagram-api/reference/ig-user/
     resp = make_request(f'/v24.0/{fb_page}', req_params={
         'fields': ','.join(
@@ -78,8 +78,12 @@ if __name__ == "__main__":
     load_dotenv()  # take environment variables from .env.
 
     # https://developers.facebook.com/docs/instagram-api/getting-started
-    token = getenv('FB_TOKEN', default='')
-    logging.info(f'Using Facebook token: {token[0:3]}***{token[:3]}')
+    system_user_token = getenv('FB_TOKEN', default='')
+    logging.info(f'Using Facebook token: {system_user_token[0:3]}***{system_user_token[:3]}')
+
+    # The instagram_accounts field fails with "(#190) This method must be called with a Page Access Token"
+    # when using a user / system user token, so exchange it first
+    token = get_page_access_token('FarerskieKadry', system_user_token)
 
     instagram_account_id = ig_account_id_for_fb_page(fb_page='FarerskieKadry', access_token=token)  # 17841407952879412
 

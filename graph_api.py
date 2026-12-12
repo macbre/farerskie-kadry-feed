@@ -65,6 +65,20 @@ def make_request(endpoint: str, req_params: dict, retries: int = 2) -> dict:
 
 
 
+def get_page_access_token(page: str, access_token: str) -> str:
+    """
+    Exchanges a user / system user access token for the Page access token of a given page.
+    Page endpoints (e.g. /{page}/posts or the instagram_accounts field) require a Page token.
+    When given a Page token already, this simply returns the same kind of token.
+
+    https://developers.facebook.com/docs/pages-api/getting-started#page-access-tokens
+    """
+    return make_request(f'/v25.0/{page}', req_params={
+        'fields': 'access_token',
+        'access_token': access_token,
+    })['access_token']
+
+
 def iterate_api_responses(endpoint: str, req_params: dict, items_limit: int = None) -> Iterable[dict]:
     """
     Yields data items for all paged response of the given endpoint

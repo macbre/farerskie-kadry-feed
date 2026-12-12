@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Optional, Iterable
 from urllib.parse import urlparse, parse_qs
 
-from graph_api import iterate_api_responses, make_request, created_time_field_to_datetime, ResponseEntity
+from graph_api import iterate_api_responses, get_page_access_token, created_time_field_to_datetime, ResponseEntity
 
 
 @dataclass
@@ -30,7 +30,7 @@ class FacebookPost(ResponseEntity):
         )
 
 
-def get_facebook_feed(feed_name: str, token: str, items_limit = None, year: int = None) -> Iterable[FacebookPost]:
+def get_facebook_feed(feed_name: str, system_user_token: str, items_limit = None, year: int = None) -> Iterable[FacebookPost]:
     """
     Returns all posts from a given Facebook feed.
 
@@ -39,14 +39,9 @@ def get_facebook_feed(feed_name: str, token: str, items_limit = None, year: int 
     logger = logging.getLogger('get_facebook_feed')
     logger.info(f'Getting the "{feed_name}" FB feed (year={year or "all"}) ...')
 
-    # Page endpoints require a Page access token. A user / system user token gets rejected with
+    # A user / system user token gets rejected with
     # "This endpoint requires the 'pages_read_engagement' permission", so exchange it first
-    # (when given a Page token already, this simply returns the same kind of token).
-    # https://developers.facebook.com/docs/pages-api/getting-started#page-access-tokens
-    token = make_request(f'/v25.0/{feed_name}', req_params={
-        'fields': 'access_token',
-        'access_token': token,
-    })['access_token']
+    token = get_page_access_token(feed_name, system_user_token)
 
     # Use /posts (the Page's own posts) - /feed (which also includes posts by visitors)
     # is refused even with a Page token unless the app has the "Page Public Content Access" feature.
