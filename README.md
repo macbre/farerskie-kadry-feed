@@ -20,3 +20,5 @@ The easiest way to get the Facebook Page / Instagram Feed is via Graph API. The 
 4. **Give it the assets**. Click Assign assets, then grant the page and the Instagram account with full control, or at least content access.
 5. **Generate the token**. Click Generate new token. Pick your app, set expiration to Never, and tick pages_show_list, pages_read_engagement, instagram_basic and business_management.
 6. Put that token in .env as `FB_TOKEN`.
+
+* [Access token debug tool](https://developers.facebook.com/tools/debug/accesstoken/)
